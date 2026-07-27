@@ -3,12 +3,24 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '45 1,7 * * *'
+
+permissions:
+  actions: read
+  checks: read
+  contents: read
+  statuses: read
+
+concurrency:
+  group: resources-promotion-prod
+  cancel-in-progress: false
+
 jobs:
   sync-stage-into-master:
     if: (github.repository == 'Adventech/sabbath-school-resources' && github.ref_name == 'stage')
     runs-on: ubuntu-latest
+    environment: resources-prod
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           ref: ${{ github.sha }}
           fetch-depth: 0

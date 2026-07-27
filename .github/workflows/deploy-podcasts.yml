@@ -6,16 +6,26 @@ on:
     # 19:00 UTC Saturday == 09:00 Sunday in UTC+14
     - cron: '0 19 * * 6'
   workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: resources-podcasts-prod
+  cancel-in-progress: false
+
 jobs:
   deploy-podcasts:
     if: (github.repository == 'Adventech/sabbath-school-resources')
     runs-on: ubuntu-latest
+    environment: resources-prod
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         name: Fetch the repository files
         with:
           ref: prod
-      - uses: actions/setup-node@v3
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         name: Setup Node
         with:
           node-version: '24'
