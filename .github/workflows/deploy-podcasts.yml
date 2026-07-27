@@ -15,15 +15,15 @@ jobs:
         name: Fetch the repository files
         with:
           ref: prod
-      - uses: actions/setup-node@v3
+      - uses: actions/setup-node@v4
         name: Setup Node
         with:
-          node-version: '24'
+          node-version: '24.18.0'
       - name: Add token for private packages
         run: echo "//npm.pkg.github.com/:_authToken=${{ secrets.PACKAGES_SECRET }}" >> .npmrc
-      - run: npm install --global yarn
-        name: Install Yarn
-      - run: yarn install
+      - run: corepack enable
+        name: Enable pinned package manager
+      - run: yarn install --frozen-lockfile --non-interactive
         name: Installing dependencies
       - run: node ./ops/deploy/deploy-podcasts.js
         env:
