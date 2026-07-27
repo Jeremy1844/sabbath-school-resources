@@ -4,11 +4,19 @@ on:
   repository_dispatch:
     types: [trigger-workflow]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: resources-port-stage
+  cancel-in-progress: false
+
 jobs:
   port-from-v2:
     runs-on: ubuntu-latest
+    environment: resources-stage
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         name: Fetch the repository files
         with:
           ref: stage

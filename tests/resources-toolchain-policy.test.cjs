@@ -26,7 +26,10 @@ for (const workflow of workflows) {
             "utf8",
         )
 
-        assert.match(source, /uses: actions\/setup-node@v4/)
+        assert.match(
+            source,
+            /uses: actions\/setup-node@(?:v4|[0-9a-f]{40}\s+# v4\.)/,
+        )
         assert.match(
             source,
             new RegExp(`node-version:\\s*['"]${nodeVersion}['"]`),
