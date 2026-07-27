@@ -3,6 +3,7 @@
 
 import fs from "fs-extra"
 import { fdir } from "fdir"
+import yaml from "js-yaml"
 import { Validator } from "jsonschema"
 import { getResourceInfo } from "../deploy/deploy-resources.js"
 import { getSectionInfo } from "../deploy/deploy-sections.js"
@@ -16,6 +17,7 @@ import {
     RESOURCE_ASSETS_DIRNAME, RESOURCE_COVERS, SEGMENT_FILENAME_EXTENSION, API_DIST
 } from "../helpers/constants.js"
 import { getDocumentInfoYml, getSegmentInfo } from "../deploy/deploy-documents.js"
+import { findMissingResourceCovers } from "./cover-validation.js"
 import { runValidation } from "./validation-runner.js"
 import dayjs from "dayjs"
 import isBetween from "dayjs/plugin/isBetween.js"
@@ -136,6 +138,12 @@ const sectionSchema = {
 const validator = new Validator()
 validator.addSchema(fontsSchema, "/schemas/fonts")
 
+const requiredResourceCovers = {
+    portrait: RESOURCE_COVERS.PORTRAIT,
+    landscape: RESOURCE_COVERS.LANDSCAPE,
+    square: RESOURCE_COVERS.SQUARE,
+}
+
 // TODO: add feed validation for categories, authors and resource roots
 let validateResources = async function (language, resourceType, resourcesG) {
     const resources = new fdir()
@@ -148,6 +156,7 @@ let validateResources = async function (language, resourceType, resourcesG) {
 
     for (let resource of resources) {
         let resourceInfo
+        let sourceResourceInfo
         let resourcePathInfo
 
         try {
@@ -159,7 +168,9 @@ let validateResources = async function (language, resourceType, resourcesG) {
         }
 
         try {
-            resourceInfo = await getResourceInfo(`${SOURCE_DIR}/${resource}`)
+            const resourceInfoPath = `${SOURCE_DIR}/${resource}`
+            sourceResourceInfo = yaml.load(fs.readFileSync(resourceInfoPath, "utf8"))
+            resourceInfo = await getResourceInfo(resourceInfoPath)
         } catch (e) {
             e = e.toString().replace(/\n/g, "<br>")
             fail(`Critical error. Can not parse the resource info: ${resource}. Error: \`${e}\``)
@@ -332,16 +343,15 @@ let validateResources = async function (language, resourceType, resourcesG) {
         }
 
         try {
-            if (!resourceInfo && !resourceInfo.portrait && !fs.pathExistsSync(`${SOURCE_DIR}/${resourcePathInfo.language}/${resourcePathInfo.type}/${resourcePathInfo.title}/${RESOURCE_ASSETS_DIRNAME}/${RESOURCE_COVERS.PORTRAIT}`)) {
-                fail(`Portrait cover not found for resource: ${resource}`)
-            }
+            const resourceAssetsPath = `${SOURCE_DIR}/${resourcePathInfo.language}/${resourcePathInfo.type}/${resourcePathInfo.title}/${RESOURCE_ASSETS_DIRNAME}`
+            const missingCovers = findMissingResourceCovers(
+                sourceResourceInfo?.covers,
+                requiredResourceCovers,
+                filename => fs.pathExistsSync(`${resourceAssetsPath}/${filename}`),
+            )
 
-            if (!resourceInfo && !resourceInfo.landscape && !fs.pathExistsSync(`${SOURCE_DIR}/${resourcePathInfo.language}/${resourcePathInfo.type}/${resourcePathInfo.title}/${RESOURCE_ASSETS_DIRNAME}/${RESOURCE_COVERS.LANDSCAPE}`)) {
-                fail(`Landscape cover not found for resource: ${resource}`)
-            }
-
-            if (!resourceInfo && !resourceInfo.square && !fs.pathExistsSync(`${SOURCE_DIR}/${resourcePathInfo.language}/${resourcePathInfo.type}/${resourcePathInfo.title}/${RESOURCE_ASSETS_DIRNAME}/${RESOURCE_COVERS.SQUARE}`)) {
-                fail(`Square cover not found for resource: ${resource}`)
+            for (const missingCover of missingCovers) {
+                fail(`${missingCover[0].toUpperCase()}${missingCover.slice(1)} cover not found for resource: ${resource}`)
             }
         } catch (e) {
             fail(`Critical error. Checking covers validation error: ${resource}, ${e}`)
