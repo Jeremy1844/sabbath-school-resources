@@ -37,6 +37,8 @@ jobs:
         name: Enable pinned package manager
       - run: yarn install --frozen-lockfile --non-interactive
         name: Installing dependencies
+      - run: node ops/validate/validate-resources.js --lang='**' --types='**' --resource='**'
+        name: Validate resources
       - run: gpg --quiet --batch --yes --decrypt --passphrase="$CREDS_PASSPHRASE" --output deploy-creds.tar deploy-creds.tar.gpg
         env:
           CREDS_PASSPHRASE: ${{ secrets.CREDS_PASSPHRASE }}
