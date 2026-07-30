@@ -193,7 +193,9 @@ test("promotion workflow verifies and merges the same immutable revision", () =>
     const verificationPosition = source.indexOf(
         "name: Verify immutable stage revision",
     )
-    const mergePosition = source.indexOf("name: Merge stage revision")
+    const mergePosition = source.indexOf(
+        "name: Merge verified stage revision",
+    )
     const verificationBlock = source.slice(
         verificationPosition,
         mergePosition,
@@ -211,7 +213,7 @@ test("promotion workflow verifies and merges the same immutable revision", () =>
     )
     assert.doesNotMatch(verificationBlock, /PERSONAL_GH_TOKEN/)
     assert.match(source, /ref:\s*\${{\s*github\.sha\s*}}/)
-    assert.match(source, /head_to_merge:\s*\${{\s*github\.sha\s*}}/)
+    assert.match(source, /head:\s*context\.sha/)
     assert.doesNotMatch(source, /from_branch:\s*stage/)
     assert.ok(
         verificationPosition >= 0 && verificationPosition < mergePosition,
